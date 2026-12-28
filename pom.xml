@@ -14,12 +14,12 @@
   <description>基于JSP+Servlet+MySQL的实验室设备借用管理系统</description>
 
   <properties>
-    <maven.compiler.source>21</maven.compiler.source>
-    <maven.compiler.target>21</maven.compiler.target>
+    <maven.compiler.source>24</maven.compiler.source>
+    <maven.compiler.target>24</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <servlet.version>6.0.0</servlet.version>
     <jsp.version>3.1.0</jsp.version>
-    <jstl.version>2.0.0</jstl.version>
+    <druid.version>1.2.16</druid.version>
     <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
   </properties>
 
@@ -67,6 +67,13 @@
       <groupId>commons-dbutils</groupId>
       <artifactId>commons-dbutils</artifactId>
       <version>1.7</version>
+    </dependency>
+
+    <!-- Druid 数据库连接池（配置见 db.properties 的 druid.* 键，DBUtil 负责初始化） -->
+    <dependency>
+      <groupId>com.alibaba</groupId>
+      <artifactId>druid</artifactId>
+      <version>${druid.version}</version>
     </dependency>
 
     <!-- SHA256加密工具 -->
