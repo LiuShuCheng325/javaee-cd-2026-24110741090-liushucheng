@@ -245,7 +245,8 @@
   - **构建同步**：`pom.xml` 第 88 行 `finalName=lab_equipment` 与 README 部署包名一致；新增 `.github/workflows/build.yml`，在 JDK 24 下构建并断言 `target/lab_equipment.war` 存在且包含 `web.xml`、`LoginServlet.class`、`druid-*.jar`、`mysql-connector-j-*.jar` 后上传 artifact。
   - **权限加固（代码）**：`LoginFilter.java` 第 43-55 行将 `/upload` 移出白名单并新增管理端 JSP 清单，第 107-110 行非管理员直访返回 403；`BorrowServlet.java` 第 381-391 行归还前校验记录归属；`BorrowServlet.java` 第 411-416 行催还前置管理员校验；`RepairServlet.java` 第 138-141、187-208 行把报修处理改为 POST + 管理员校验；`UploadServlet.java` 第 35-39 行只允许管理员上传；`ExportServlet.java` 第 69-76 行限制非管理员导出逾期/趋势/类别数据；`allRepairs.jsp` 的「标记已处理」改为 POST 表单。逐页结果见 `docs/权限控制检查表.md`。
   - **AI 使用建议**：在上文各阶段记录中补入「代码引用」小节（文件 + 行号），并新增第三节「AI 生成 SQL / JSP / 事务代码审查清单」。
-  - **仓库卫生**：移除根目录测试产物 `.test-artifacts-backup.sql` 与 `WEB-INF/lib` 下与 Maven 重复的 8 个手工 jar，`.gitignore` 增加 `.test-artifacts*` 并去掉 BOM。
+  - **仓库卫生**：移除根目录测试产物 `.test-artifacts-backup.sql` 与 `WEB-INF/lib` 下与 Maven 重复的 8 个手工 jar，`.gitignore` 增加 `.test-artifacts*` 与 `src/main/webapp/WEB-INF/lib/` 并去掉 BOM。
+  - **构建配置修正**：打包后发现 `src/main/webapp/WEB-INF/lib` 被重新生成，定位到 `pom.xml` 的 `maven-war-plugin` 误用 `<webappDirectory>src/main/webapp</webappDirectory>`——该参数是「组装输出目录」，会把依赖与编译产物写回源码目录（历史上手工 jar 的来源）；已改为 `<warSourceDirectory>src/main/webapp</warSourceDirectory>`，重新 `mvn clean package` 后 `src/main/webapp/WEB-INF/` 仅剩 `web.xml`，构建产物只出现在 `target/`。
 - **验证证据**：`mvn -o -q -DskipTests compile` 通过；`mvn -o -DskipTests clean package` 生成的 `target/lab_equipment.war` 名称、大小与内容校验通过（`unzip -l` 可见 `druid-1.2.16.jar`、`mysql-connector-j-8.0.33.jar`、`jakarta.servlet.jsp.jstl-3.0.1.jar` 等）；Git 历史新增提交均按 `类型(模块): 描述` 书写并在推送前用 `git log --oneline` 复核。
 
 ---

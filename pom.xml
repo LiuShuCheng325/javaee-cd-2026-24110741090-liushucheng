@@ -93,7 +93,9 @@
         <artifactId>maven-war-plugin</artifactId>
         <version>3.4.0</version>
         <configuration>
-          <webappDirectory>src/main/webapp</webappDirectory>
+          <!-- 注意：这里必须用 warSourceDirectory 指定 Web 源目录；
+               误用 webappDirectory 会把组装后的产物写回 src/main/webapp，污染源码目录 -->
+          <warSourceDirectory>src/main/webapp</warSourceDirectory>
           <failOnMissingWebXml>false</failOnMissingWebXml>
         </configuration>
       </plugin>

@@ -1,6 +1,7 @@
 target/
 # 防止 IDE 把编译产物写进源码目录造成 WAR 体积膨胀
 src/main/webapp/WEB-INF/classes/
+src/main/webapp/WEB-INF/lib/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
