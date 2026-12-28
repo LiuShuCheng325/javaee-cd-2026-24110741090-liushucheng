@@ -41,3 +41,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# 临时测试产物（AI 审查中提到的 .test-artifacts-*.sql 之类）
+.test-artifacts*
