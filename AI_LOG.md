@@ -35,6 +35,7 @@
   - 拒绝 Spring Boot 3：课程要求手写 Servlet 理解请求生命周期，且当时课程基线为 JavaEE 8 / `javax.servlet.*` / Tomcat 9。
   - 记录下 `javax.*` 与 `jakarta.*`、Tomcat 9 与 Tomcat 10+ 的对应关系：Tomcat 9 只识别 `javax.servlet.*`，Tomcat 10+ 只识别 `jakarta.servlet.*`，两者混用会在部署时报 `ClassNotFoundException` 或 Servlet 无法映射。
   - 当时按课程基线落地；后期本机环境统一升级到 JDK 24 + Tomcat 11 时，才整体迁移为 `jakarta.servlet.* 6.0` + JSTL 3.0（见 2026-11-03 记录），并同步更新 `pom.xml`，没有出现两套命名空间共存。
+  - **代码引用**：拒绝 Spring Boot 建议后的实际落点——`pom.xml` 第 28-84 行声明全部依赖（`jakarta.servlet-api 6.0.0` 第 29-33 行、JSP API 第 36-41 行、JSTL 3.0 第 47-56 行、MySQL 驱动、DbUtils、Druid 第 72-77 行、commons-codec），第 87-114 行配置构建：`<finalName>lab_equipment</finalName>` 在第 88 行，`maven-compiler-plugin` 第 101-112 行固定 `source/target=24` 与 `--enable-preview`；项目中没有任何 Spring Boot / JPA 依赖。
 - **验证证据**：`mvn package` 编译通过；WAR 部署到 Tomcat 后首页可访问；实验一报告记录了版本清单与部署对比。
 
 ---
@@ -50,6 +51,7 @@
   - 拒绝 JPA：课程目标是掌握 JDBC 与 `PreparedStatement`，ORM 会掩盖底层细节。
   - 将 scriptlet 改为 JSTL `c:forEach` / `c:if` 输出；将拼接 SQL 改为 `?` 占位符绑定，分页 `LIMIT` 参数同样走占位符。
   - 统一改为 `try-with-resources` / `finally` 关闭 `Connection`、`PreparedStatement`、`ResultSet`，避免连接泄漏。
+  - **代码引用**：`src/main/java/com/lab/dao/impl/BaseDAO.java` 第 49-75 行 `executeUpdate(Connection, String, Object...)` 使用 `conn.prepareStatement(sql)`（第 55 行）并循环 `setObject(i + 1, param)` 绑定占位符，NULL 统一 `setNull(i + 1, Types.VARCHAR)`（第 61 行）；关键字查询与分页 `LIMIT` 的占位符绑定见 `EquipmentDAOImpl.java` 的 `findPage` / `count` 方法（`LIKE CONCAT('%', ?, '%')`、`LIMIT ?, ?`）。
 - **验证证据**：以 `' OR '1'='1` 作为设备名称关键字提交，查询结果为空且未报 SQL 语法错误，确认注入无效；浏览器新增设备后数据库客户端可查到对应记录。
 
 ---
@@ -100,6 +102,7 @@
   - 归还改为 `available = LEAST(available + ?, stock)`，防止并发或脏数据导致可用数量超过总库存。
   - 审批扣减改为 `UPDATE equipment SET available = available - ? WHERE id = ? AND available >= ?`，影响行数为 0 即抛业务异常并回滚；同时用 `SELECT ... FOR UPDATE` 锁定借用记录，防止同一申请被重复审批。
   - AI 曾建议把数据库密码、上传目录写成 `static final` 常量放在 Servlet 中，已拒绝：口令硬编码在源码中会随仓库公开，改为读取 `db.properties` 并支持 JVM 系统属性覆盖。
+  - **代码引用**：`BorrowServiceImpl.java` 第 59-119 行 `apply`（事务重读设备第 84-96 行、同一用户重复申请校验第 94 行）、第 127-172 行 `approve`（`findByIdForUpdate` 第 138 行、条件扣减库存第 147-151 行）、第 180-224 行 `returnEquipment`（`LEAST` 库存恢复第 202-203 行）、第 227-268 行 `remind`（每日去重与计数更新）；`DBUtil.java` 第 212-229 行 `beginTransaction`、第 229-260 行 `commit/rollback`、第 262-278 行 `closeQuietly`；`BorrowRecordDAOImpl.java` 第 277 行 `findByIdForUpdate`、第 327 行 `existsActive`；`EquipmentDAOImpl.java` 第 177 行 `deductAvailable`、第 196 行 `restoreAvailable`。
 - **验证证据**：审批通过后设备可用数量减少对应数量；库存不足时审批失败并提示「库存不足，无法通过审批」，数据库无半成品记录；同一申请重复点击审批提示「该申请已被审批」；归还后库存恢复且不超过总库存。
 
 ---
@@ -129,6 +132,7 @@
   - 拒绝改用 scriptlet，坚持 JSTL + EL。
   - 拒绝降级到 JDK 21：`maven-compiler-plugin` 启用了 `--enable-preview`，预览特性编译出的 class 带次版本标记，只能在完全相同的主版本上运行，降级编译再升回运行会报 `UnsupportedClassVersionError`；改为把编译与运行统一到 JDK 24，并记录到配置文档。
   - 采纳的加固项：禁止 IDEA 将编译产物写入 `src/main/webapp/WEB-INF/classes`（`.gitignore` 忽略）、`web.xml` 统一错误页与会话超时、上传目录三重校验（见下一条）。
+  - **代码引用**：`pom.xml` 第 43-56 行为 JSTL 3.0 唯一依赖组（第 43-46 行注释写明「不能再同时引入 JSTL 2.0.x」的原因），第 101-112 行编译插件 `source/target=24` + `--enable-preview`；`src/main/webapp/WEB-INF/web.xml` 第 30-47 行错误页与 `session-timeout=30`；`src/main/webapp/WEB-INF/lib` 下重复手工 jar 已在 2026-12-28 清空，依赖统一由 `pom.xml` 管理。
 - **验证证据**：清理后 `c:if` 页面正常渲染，Tomcat 启动无 JSTL 异常；`mvn clean package` 产物在 JDK 24 + Tomcat 11 下部署成功；配置说明「已知事项」记录了编译版本属性不一致问题。
 
 ---
@@ -156,6 +160,7 @@
   - 根据报错栈定位到 `edit` 分支转发到了不存在的 JSP 路径，且缺少独立的编辑页面。
   - 采纳 AI 提示的「先确认 `getRequestDispatcher` 路径是否真实存在」，但不采纳跳过编辑页的方案；新建 `src/main/webapp/admin/edit.jsp`，`edit` 分支先按 ID 查询用户写入 request 再 forward 到该页面，表单提交回 `UserManageServlet` 更新。
   - 同时检查了删除用户分支与角色字段回填，保证编辑时不会把角色误改。
+  - **代码引用**：`src/main/java/com/lab/servlet/admin/UserManageServlet.java` 第 58-63 行 `case "edit"` 分支先查用户写入 request 再 `forward` 到 `/admin/edit.jsp`（第 62 行）；`src/main/webapp/admin/edit.jsp` 第 110-113 行角色下拉回填、第 160 行附近按角色展示提示；该页面在 2026-12-28 已由 `LoginFilter` 增加管理员直访拦截。
 - **验证证据**：管理员列表点击编辑正常打开回填页面；修改姓名/电话/角色后列表即时更新；数据库查询字段一致。
 
 ---
@@ -188,7 +193,7 @@
 
 ---
 
-### 2026-12-28｜仓库规范化与项目文档整理
+### 2026-12-28｜仓库规范化与项目文档整理（第一轮）
 
 - **任务背景**：按课程要求把仓库名改为 `javaee-cd-2026-24110741090-liushucheng`，并确保仓库包含 README、数据库脚本、AI_LOG、需求文档、架构与数据库文档。
 - **AI 建议**：根据现有代码、SQL 脚本、`配置说明.md` 与实验报告生成文档初稿，并自动核对文档中的字段名、状态码与接口路径。
@@ -197,11 +202,106 @@
   - 保留已有 `sql/lab_equipment.sql` 与 `sql/upgrade_v2.sql`，新增 `docs/需求文档.md`、`docs/架构与数据库文档.md`、`AI_LOG.md`，重写 `README.md`，形成「总览 → 需求 → 架构与数据库 → AI 过程记录 → 配置说明」的文档体系。
   - 对 AI 生成的文档逐项对照源码核验：表字段与 SQL DDL 一致、状态码与实体常量一致、Servlet 映射与 `@WebServlet` 一致、演示密码与 SQL 中的 SHA-256 摘要对应（`123456`）。
   - 在文档中如实记录已知不足：密码无盐、`db.properties` 含本机口令、管理端手工 jar、`/test/addEq` 测试接口、课程报告基线（`javax.*` / Tomcat 9）与仓库实际实现（`jakarta.*` / Tomcat 11）的差异。
+- **代码引用**：字段与 DDL 核对来源 `sql/lab_equipment.sql` 第 16-115 行（5 张表）与 `sql/upgrade_v2.sql` 第 42-49、85-97 行（新增列与 `notice` 表）；Servlet 映射来源各 `@WebServlet` 注解（如 `BorrowServlet.java` 第 42 行、`RepairServlet.java` 第 27 行、`Admin` 包 `UserManageServlet.java` 第 17 行）；状态码来源 `BorrowRecord.java` 第 6-27 行、`Notice.java` 第 12-25 行、`Equipment.java` 第 27-33 行。
 - **验证证据**：GitHub 仓库名与远程地址核对无误；文档按代码与 DDL 逐条核对完成；推送后远程仓库根目录可见 README.md、AI_LOG.md、docs/、sql/。
 
 ---
 
-## 三、AI 使用原则（个人总结）
+### 2026-12-28｜数据库事务设计复核与连接池接入
+
+- **任务背景**：按课程审查反馈「在 AI_LOG 中新增 1 条关于数据库事务设计的记录」，对借用、归还、催还、报修、逾期扫描的数据库事务边界与并发控制做一次集中复核，并为部署验证补充数据库连接池配置。
+- **AI 建议**：
+  1. 建议在 Service 每个写方法里各自获取连接并直接 `conn.commit()`，`catch (Exception e)` 时统一打印堆栈；
+  2. 建议把连接池配置写成 `DruidDataSource` 静态字段并在类加载时直接 `init()`；
+  3. 建议用 `synchronized` 方法代替数据库行锁解决审批并发。
+- **审查与处置**：
+  - 采纳「全部写操作走显式事务」的方向，但拒绝把事务控制散落在方法体内：统一由 `DBUtil.beginTransaction()` 获取 `autoCommit=false`、隔离级别 `READ_COMMITTED` 的连接（`DBUtil.java` 第 212-229 行），`commit` / `rollback` 分别在 `try` 末尾与三个 `catch` 分支调用，`finally` 中 `DBUtil.closeQuietly(conn)` 归还连接（第 262-278 行，归还前把 `autoCommit` 恢复为 `true`）。
+  - 拒绝仅用 `synchronized`：JVM 锁在多实例部署下失效，且会串行化所有请求；最终采用「行锁 + 条件更新」组合：审批/归还/催还/逾期扫描先 `SELECT ... FOR UPDATE` 锁定借用记录（`BorrowRecordDAOImpl.java` 第 277 行），审批扣库存用 `UPDATE equipment SET available = available - ? WHERE id = ? AND available >= ?`（`EquipmentDAOImpl.java` 第 177 行），影响行数为 0 即抛 `BusinessException` 回滚；归还用 `LEAST(available + ?, stock)`（第 196 行）防止超过总库存。
+  - 拒绝在类加载阶段 `init()` 连接池：数据库未就绪时会导致类初始化失败（`ExceptionInInitializerError`），改为首次获取连接时延迟创建 `DruidDataSource` 单例（`DBUtil.java` 第 159-193 行），连接池参数由 `db.properties` 的 `druid.initialSize/minIdle/maxActive/maxWait` 配置并允许 `-Dlab.db.pool.*` 覆盖；同时把配置优先级调整为「系统属性 > db.properties > 兜底常量」，与文档描述一致（第 102-111 行）。
+  - 复核发现两处事务/连接细节并一并处理：① 原 `closeQuietly` 直接 `conn.close()`，连接池复用时会带回未重置的事务状态 —— 已改为先恢复 `autoCommit=true` 再关闭；② `DBUtil` 原先先读 `db.properties` 再读系统属性，与「`-D` 覆盖」文档矛盾 —— 已调整顺序并同步更新 `docs/架构与数据库文档.md` 4.7 节与 `配置说明.md` 5.2 节。
+- **事务边界清单（复核结果）**：
+
+| 业务方法 | 事务内写操作 | 并发保护 | 代码位置 |
+|---|---|---|---|
+| `BorrowServiceImpl#apply` | 插入借用记录 + 写入申请通知 | 事务内重读设备与重复申请校验，提交不扣库存 | 第 59-119 行 |
+| `BorrowServiceImpl#approve` | 条件扣库存 + 更新审批状态 + 审批通知 | `findByIdForUpdate` + `WHERE available >= ?` | 第 127-172 行 |
+| `BorrowServiceImpl#returnEquipment` | `LEAST` 恢复库存 + 更新归还状态 + 归还通知 | `findByIdForUpdate` + 状态 1/4 校验 | 第 180-224 行 |
+| `BorrowServiceImpl#remind` | 写催还通知 + 累加 `remind_count` + 更新 `last_remind_time` | `findByIdForUpdate` + 当日去重 | 第 227-268 行 |
+| `RepairServiceImpl#add` | 设备置维修中 + 插入报修记录 | 同一事务、同一连接 | 第 41-69 行 |
+| `RepairServiceImpl#updateStatus` | 更新工单状态/处理人/完成时间 + 联动设备状态 | 同一事务，异常整体回滚 | 第 72-124 行 |
+| `OverdueServiceImpl#scanOverdue` | 置逾期(4) + 写逾期通知 + 累加提醒次数 | 事务内逐条 `findByIdForUpdate` 复核状态 + 当日去重 | 第 39-79 行 |
+| `OverdueServiceImpl#scanDueSoon` | 写即将到期通知 + 累加提醒次数 | 当日去重；异常回滚 | 第 82-113 行 |
+
+- **验证证据**：`mvn -o -q -DskipTests compile` 编译通过，`mvn -o -DskipTests clean package` 产出 `target/lab_equipment.war` 且包含 `WEB-INF/lib/druid-1.2.16.jar`；`DBUtil` 接入后连接获取路径为 `DruidDataSource#getConnection`（已核对 class 反编译签名与编译告警为零）。本轮本机 MySQL 服务未启动，未重新执行运行期压测；启动 MySQL 8 后按 `docs/部署验证材料.md` 第 3.2 节（`SHOW PROCESSLIST` / `Threads_connected`、`-Dlab.db.pool.maxActive=3` 覆盖）与 `docs/权限控制检查表.md` 第四节回归即可复验，结果应补记入部署验证留档。
+
+---
+
+### 2026-12-28｜按课程审查反馈整改仓库（第二轮）
+
+- **任务背景**：根据课程 AI 审查意见（文档一致性 3 条、提交规范 2 条、AI 使用建议 2 条、后续动作 4 条）优化仓库代码、文档与提交记录。
+- **AI 建议**：补全架构文档模块设计与数据字典；README 与 `pom.xml` 打包名称同步；补充构建说明与 GitHub Actions；AI_LOG 增加代码文件引用与 SQL 审查重点；检查 JSP 权限控制；准备实验七 Tomcat 访问日志与连接池材料。
+- **审查与处置**：
+  - **文档一致性**：`docs/架构与数据库文档.md` 第三章重写为「功能模块设计」，新增逾期管理（扫描流程图 + 催还时序图）、报修工单（时序图 + 状态联动图）、借用审批时序图、归还流程图；第四章改为「数据字典」，逐表列出 5 张表全部字段与 6 组枚举取值，并注明审查反馈中的 `notification` 实际表名为 `notice`；`docs/需求文档.md` 同步修正编号（FR-22 缺号）、导出权限、报修 POST 与验收场景 AC-16~AC-18；`配置说明.md` 清理演示账号、口令明文、过时属性说明。
+  - **构建同步**：`pom.xml` 第 88 行 `finalName=lab_equipment` 与 README 部署包名一致；新增 `.github/workflows/build.yml`，在 JDK 24 下构建并断言 `target/lab_equipment.war` 存在且包含 `web.xml`、`LoginServlet.class`、`druid-*.jar`、`mysql-connector-j-*.jar` 后上传 artifact。
+  - **权限加固（代码）**：`LoginFilter.java` 第 43-55 行将 `/upload` 移出白名单并新增管理端 JSP 清单，第 107-110 行非管理员直访返回 403；`BorrowServlet.java` 第 381-391 行归还前校验记录归属；`BorrowServlet.java` 第 411-416 行催还前置管理员校验；`RepairServlet.java` 第 138-141、187-208 行把报修处理改为 POST + 管理员校验；`UploadServlet.java` 第 35-39 行只允许管理员上传；`ExportServlet.java` 第 69-76 行限制非管理员导出逾期/趋势/类别数据；`allRepairs.jsp` 的「标记已处理」改为 POST 表单。逐页结果见 `docs/权限控制检查表.md`。
+  - **AI 使用建议**：在上文各阶段记录中补入「代码引用」小节（文件 + 行号），并新增第三节「AI 生成 SQL / JSP / 事务代码审查清单」。
+  - **仓库卫生**：移除根目录测试产物 `.test-artifacts-backup.sql` 与 `WEB-INF/lib` 下与 Maven 重复的 8 个手工 jar，`.gitignore` 增加 `.test-artifacts*` 并去掉 BOM。
+- **验证证据**：`mvn -o -q -DskipTests compile` 通过；`mvn -o -DskipTests clean package` 生成的 `target/lab_equipment.war` 名称、大小与内容校验通过（`unzip -l` 可见 `druid-1.2.16.jar`、`mysql-connector-j-8.0.33.jar`、`jakarta.servlet.jsp.jstl-3.0.1.jar` 等）；Git 历史新增提交均按 `类型(模块): 描述` 书写并在推送前用 `git log --oneline` 复核。
+
+---
+
+## 三、AI 生成 SQL / JSP / 事务代码审查清单
+
+以下清单是本人审查 AI 生成代码时的固定检查项，对应前文各条「审查与处置」：
+
+### 3.1 SQL 片段审查重点
+
+| # | 检查项 | 不合格写法（AI 常见） | 本项目正确写法与位置 |
+|---|---|---|---|
+| 1 | 是否使用 `PreparedStatement` / 占位符 | `"select * from equipment where eq_name like '%" + name + "%'"` | `BaseDAO.java` 第 49-75 行统一 `prepareStatement(sql)` + `setObject`；`LIKE CONCAT('%', ?, '%')` |
+| 2 | 分页参数是否参数化 | `"limit " + page + ",10"` | `LIMIT ?, ?` 绑定偏移量与页大小，页码做正整数解析 |
+| 3 | 外键 / 引用关系是否完备 | 认为「数据库没建外键就不用校验」 | 5 张表采用逻辑外键，不建物理外键；由 Service 校验引用完整性（如 `BorrowServiceImpl#apply` 第 84-96 行、`RepairServiceImpl#add` 第 48-51 行），ER 关系与逻辑外键在 `docs/架构与数据库文档.md` 4.2 节登记 |
+| 4 | 事务边界是否完整 | 多条写 SQL 各自取连接、不开事务 | 同一业务方法内写操作共用 `DBUtil.beginTransaction()` 的连接，`commit` / 三个 `catch` 分支 `rollback` / `finally` 关闭，见 3.2 节 |
+| 5 | 并发更新是否带条件/行锁 | 先查库存再无条件 `SET available = available - ?` | `SELECT ... FOR UPDATE` + `UPDATE ... WHERE available >= ?`（`EquipmentDAOImpl.java` 第 177 行）；归还 `LEAST(...)` 第 196 行 |
+| 6 | 状态条件是否写进 SQL | 只在 Java 里判断状态，更新时不带状态条件 | 重复申请统计限定 `status IN (0,1,4)`（`existsActive`）；审批/归还/催还事务内重新检查状态 |
+| 7 | NULL 与字符集 | 忽略 `setNull` 类型、未指定 `utf8mb4` | `BaseDAO.java` 第 61 行统一 `Types.VARCHAR`；DDL 全部 `utf8mb4`；连接串带 `characterEncoding=utf-8` |
+| 8 | 增量脚本是否幂等 | 直接 `ALTER TABLE ADD COLUMN` / 重复 `INSERT` | `sql/upgrade_v2.sql` 用 `information_schema` 判断列/索引/数据是否存在后再执行 |
+
+### 3.2 事务代码审查重点
+
+1. **同一连接**：事务内所有 DAO 调用必须传入同一个 `Connection`（DAO 的 `Connection` 重载），禁止在事务方法里再调用无参 DAO 方法另取连接。
+2. **异常全覆盖回滚**：`BusinessException`、`DataAccessException`、`SQLException`（以及 `RuntimeException`）均需 `rollback`，并在 `finally` 中归还连接；参考 `BorrowServiceImpl` 第 160-171 行。
+3. **连接池归还状态**：事务连接设置过 `autoCommit=false` / 隔离级别，归还前必须恢复 `autoCommit=true`（`DBUtil.java` 第 262-278 行）。
+4. **锁粒度与顺序**：只锁需要修改的借用记录行；批量扫描逐条加锁并在锁内复核状态，避免把已归还记录误置为逾期（`OverdueServiceImpl.java` 第 50-58 行）。
+5. **去重放在事务内**：催还/逾期/到期提醒的「每日一次」判断与通知写入在同一事务内完成，避免并发重复写入（`BorrowServiceImpl#remind` 第 247-253 行、`OverdueServiceImpl` 第 61-65 行）。
+6. **可预期的业务失败抛 `BusinessException`**，由 Servlet 转成 flash 提示；不可预期的数据库异常包装后抛业务异常并记录 `SEVERE` 日志。
+
+### 3.3 JSP 片段审查重点
+
+| # | 检查项 | 要求 |
+|---|---|---|
+| 1 | 禁止 scriptlet | 使用 JSTL `c:forEach` / `c:if` / `c:choose` 与 EL，AI 生成的 `<% %>` 一律改写 |
+| 2 | 输出转义 | 动态文本用 `fn:escapeXml()` 或 `c:out`，避免 XSS |
+| 3 | 权限不作为展示逻辑 | 按钮按 `${user.role == 1}` 隐藏只是体验优化；权限由 `LoginFilter` + Servlet 校验，管理端 JSP 即使被直接访问也返回 403（见 `docs/权限控制检查表.md`） |
+| 4 | 写操作只用 POST 表单 | 审批、归还、催还、报修处理、删除均为 `<form method="post">`，不接受 GET 链接改状态 |
+| 5 | 不信任隐藏域 | 隐藏域只传 `id` 等标识，服务端重新查询并校验归属/状态（如归还校验 `record.userId`） |
+| 6 | 无数据时安全渲染 | 列表为空走 `c:otherwise` 空态，不直接对可能为 null 的属性调用方法 |
+
+### 3.4 AI 生成 SQL 片段的标注示例
+
+在向 AI 提问或采纳其 SQL 时，我会在提问/日志中注明审查点，例如：
+
+```
+请生成「查询某用户在某状态下借用记录分页」的 JDBC 代码，并按以下要求自查：
+- 必须使用 PreparedStatement 占位符（含 LIKE 与 LIMIT 参数），不得拼接用户输入；
+- 说明涉及的逻辑外键与需要 Service 校验的引用完整性（本项目无物理外键）；
+- 说明是否需要事务、事务边界在哪里，是否使用 SELECT ... FOR UPDATE；
+- 返回可注入 DAO 的 Connection 重载方法签名。
+```
+
+---
+
+## 四、AI 使用原则（个人总结）
 
 1. **先给约束，再让 AI 写代码**：把 JDK / Tomcat / Servlet 命名空间 / 是否允许框架等约束写在提示里，能显著减少无效建议。
 2. **安全相关代码零信任**：SQL 拼接、密码硬编码、权限判断、文件上传、重定向路径，AI 给出的第一版一律按不可信处理，逐行审查并实测攻击用例。
