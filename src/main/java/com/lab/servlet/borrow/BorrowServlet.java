@@ -378,6 +378,18 @@ public class BorrowServlet extends HttpServlet {
             returnCondition = BorrowRecord.CONDITION_OK;
         }
 
+        // 越权校验：学生只能归还本人记录，管理员可代归还任意记录
+        BorrowRecord target = borrowService.findById(id);
+        if (target == null) {
+            WebUtil.flashErr(request.getSession(), "借用记录不存在");
+            response.sendRedirect(ctx + "/borrow?action=myRecords");
+            return;
+        }
+        if (!isAdmin(user) && (target.getUserId() == null || !target.getUserId().equals(user.getId()))) {
+            response.sendRedirect(ctx + "/error/403.jsp");
+            return;
+        }
+
         try {
             borrowService.returnEquipment(id, returnCondition, user.getName());
             WebUtil.flashMsg(request.getSession(), "归还成功，感谢配合");
@@ -398,9 +410,12 @@ public class BorrowServlet extends HttpServlet {
     private void handleRemind(HttpServletRequest request, HttpServletResponse response, User user)
             throws IOException {
         String ctx = request.getContextPath();
+        if (!isAdmin(user)) {
+            response.sendRedirect(ctx + "/error/403.jsp");
+            return;
+        }
         Integer id = WebUtil.intOrNull(request, "id");
         try {
-            requireAdmin(user);
             if (id == null) {
                 throw new BusinessException("缺少借用记录ID");
             }
