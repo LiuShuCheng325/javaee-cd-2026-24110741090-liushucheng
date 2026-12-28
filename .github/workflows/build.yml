@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-war:
+    name: 构建并校验 lab_equipment.war
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 24
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '24'
+          cache: maven
+
+      - name: Maven 打包（离线不可用，走中央仓库缓存）
+        run: mvn -B -ntp clean package -DskipTests
+
+      - name: 校验 WAR 产物名称与内容
+        run: |
+          set -e
+          # pom.xml 中 <finalName>lab_equipment</finalName> 决定产物名，必须与 README 部署包名称一致
+          test -f target/lab_equipment.war
+          unzip -l target/lab_equipment.war | grep -q 'WEB-INF/classes/com/lab/servlet/user/LoginServlet.class'
+          unzip -l target/lab_equipment.war | grep -q 'WEB-INF/web.xml'
+          unzip -l target/lab_equipment.war | grep -q 'WEB-INF/lib/druid-'
+          unzip -l target/lab_equipment.war | grep -q 'WEB-INF/lib/mysql-connector-j-'
+          echo "WAR 校验通过：$(ls -lh target/lab_equipment.war | awk '{print $5}')"
+
+      - name: 上传 WAR 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab_equipment.war
+          path: target/lab_equipment.war
+          if-no-files-found: error
+          retention-days: 14
