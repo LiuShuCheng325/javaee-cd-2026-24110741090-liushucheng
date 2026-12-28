@@ -109,8 +109,12 @@
                                                 <div class="actions" style="justify-content:flex-end">
                                                     <c:choose>
                                                         <c:when test="${rec.status == 0}">
-                                                            <a href="${ctx}/repair?action=handle&id=${rec.id}&status=1"
-                                                               class="btn btn--ok btn--sm">标记已处理</a>
+                                                            <form action="${ctx}/repair" method="post" style="display:inline">
+                                                                <input type="hidden" name="action" value="handle">
+                                                                <input type="hidden" name="id" value="${rec.id}">
+                                                                <input type="hidden" name="status" value="1">
+                                                                <button type="submit" class="btn btn--ok btn--sm">标记已处理</button>
+                                                            </form>
                                                         </c:when>
                                                         <c:otherwise>
                                                             <span class="muted f-12">已完成</span>
