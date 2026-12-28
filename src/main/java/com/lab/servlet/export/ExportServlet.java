@@ -66,6 +66,15 @@ public class ExportServlet extends HttpServlet {
         Integer status = WebUtil.intOrNull(request, "status");
         String eqType = WebUtil.str(request, "eqType", "");
 
+        // 越权防护：逾期台账、借用趋势、类别分布属于管理员统计口径，普通学生只能导出
+        // 本人借用记录（borrow）与设备清单（equipment）
+        if (!isAdmin(user)
+                && !"borrow".equalsIgnoreCase(type)
+                && !"equipment".equalsIgnoreCase(type)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
         String fileName = buildFileName(type);
         response.setContentType("text/csv;charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
