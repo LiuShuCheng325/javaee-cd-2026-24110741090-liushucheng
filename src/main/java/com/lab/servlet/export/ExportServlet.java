@@ -75,7 +75,7 @@ public class ExportServlet extends HttpServlet {
             return;
         }
 
-        String fileName = buildFileName(type);
+        String fileName = buildFileName(type, user);
         response.setContentType("text/csv;charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
         response.setHeader("Content-Disposition",
@@ -175,24 +175,52 @@ public class ExportServlet extends HttpServlet {
     }
 
     /**
-     * 组装导出文件名（带日期）。
+     * 组装导出文件名，统一采用「模块_范围_时间戳.csv」格式。
+     *
+     * <p>模块取值 borrow / equipment / overdue / trend / category；
+     * 范围：管理员为 {@code admin}，学生为 {@code student_<用户名>}（仅保留字母、数字、下划线、连字符），
+     * 便于在下载目录中区分不同角色、不同学号导出的文件，也避免重名覆盖；
+     * 时间戳精确到秒，格式 yyyyMMddHHmmss。
+     *
+     * <p>示例：{@code borrow_admin_20261230153000.csv}、
+     * {@code borrow_student_24110741090_20261230153000.csv}。
      *
      * @param type 导出类型
+     * @param user 当前登录用户
      * @return 文件名
      */
-    private String buildFileName(String type) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-        String prefix = "borrow_records";
+    private String buildFileName(String type, User user) {
+        String module = "borrow";
         if ("equipment".equalsIgnoreCase(type)) {
-            prefix = "equipment_list";
+            module = "equipment";
         } else if ("overdue".equalsIgnoreCase(type)) {
-            prefix = "overdue_records";
+            module = "overdue";
         } else if ("trend".equalsIgnoreCase(type)) {
-            prefix = "borrow_trend";
+            module = "trend";
         } else if ("category".equalsIgnoreCase(type)) {
-            prefix = "equipment_category";
+            module = "category";
         }
-        return prefix + "_" + sdf.format(new Date()) + ".csv";
+        String scope = isAdmin(user) ? "admin" : "student_" + safeUserToken(user);
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+        return module + "_" + scope + "_" + timestamp + ".csv";
+    }
+
+    /**
+     * 提取可安全用于文件名的用户标识：只保留字母、数字、下划线和连字符，避免路径分隔符或引号进入响应头。
+     *
+     * @param user 当前登录用户
+     * @return 用户标识；用户名为空时退回用户ID，仍为空则返回 anonymous
+     */
+    private String safeUserToken(User user) {
+        String raw = user == null || user.getUsername() == null ? "" : user.getUsername().trim();
+        String cleaned = raw.replaceAll("[^A-Za-z0-9_-]", "");
+        if (!cleaned.isEmpty()) {
+            return cleaned;
+        }
+        if (user != null && user.getId() != null) {
+            return String.valueOf(user.getId());
+        }
+        return "anonymous";
     }
 
     /**
