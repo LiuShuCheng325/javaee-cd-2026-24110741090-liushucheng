@@ -2,6 +2,7 @@ package com.lab.dao.impl;
 
 import com.lab.dao.UserDAO;
 import com.lab.entity.User;
+import com.lab.exception.DataAccessException;
 import com.lab.util.DBUtil;
 import com.lab.util.Pagination;
 
@@ -34,6 +35,7 @@ public class UserDAOImpl extends BaseDAO implements UserDAO {
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "查询用户数据失败", e);
+            throw new DataAccessException("查询用户数据失败", e);
         } finally {
             DBUtil.close(conn, pstmt, rs);
         }
@@ -59,6 +61,7 @@ public class UserDAOImpl extends BaseDAO implements UserDAO {
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "查询用户数据失败", e);
+            throw new DataAccessException("查询用户数据失败", e);
         } finally {
             DBUtil.close(conn, pstmt, rs);
         }
@@ -84,6 +87,7 @@ public class UserDAOImpl extends BaseDAO implements UserDAO {
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "查询用户数据失败", e);
+            throw new DataAccessException("查询用户数据失败", e);
         } finally {
             DBUtil.close(conn, pstmt, rs);
         }
@@ -113,6 +117,7 @@ public class UserDAOImpl extends BaseDAO implements UserDAO {
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "分页查询账号数据失败", e);
+            throw new DataAccessException("分页查询账号数据失败", e);
         } finally {
             DBUtil.close(conn, pstmt, rs);
         }
@@ -138,6 +143,7 @@ public class UserDAOImpl extends BaseDAO implements UserDAO {
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "统计账号数量失败", e);
+            throw new DataAccessException("统计账号数量失败", e);
         } finally {
             DBUtil.close(conn, pstmt, rs);
         }
