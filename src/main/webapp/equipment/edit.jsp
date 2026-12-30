@@ -60,7 +60,7 @@
                                 <div class="field">
                                     <label for="imgFile">设备图片</label>
                                     <input id="imgFile" type="file" class="form-control"
-                                           accept="image/jpeg,image/png,image/gif,image/webp">
+                                           accept="image/jpeg,image/png,image/gif">
                                     <span class="input-tip">选填，支持 jpg / png / gif / webp，单张不超过 2MB；
                                         不重新选择则保留原图片</span>
 

@@ -20,7 +20,7 @@ import java.util.UUID;
  * <p>上传目录位于 webapp 下，属于"可被容器直接访问"的位置，
  * 因此必须做三重校验，否则攻击者上传 {@code xxx.jsp} 会被 Tomcat 当脚本执行：
  * <ol>
- *   <li>后缀白名单：只允许 jpg / jpeg / png / gif / webp；</li>
+ *   <li>后缀白名单：只允许 jpg / jpeg / png / gif（统一转小写后比对）；</li>
  *   <li>真实内容校验：用 ImageIO 解码，非图片（如伪装的 jsp/php）直接拒绝；</li>
  *   <li>大小与尺寸上限：防止超大文件拖垮磁盘与页面加载。</li>
  * </ol>
@@ -30,9 +30,15 @@ public class UploadUtil {
     /** 上传图片存放目录（webapp 下 /upload 文件夹）。 */
     private static final String UPLOAD_FOLDER = "/upload";
 
-    /** 允许的后缀白名单。 */
+    /**
+     * 允许的后缀白名单。
+     *
+     * <p>只保留 JDK 自带 ImageIO 能直接解码的格式：jpg / jpeg / png / gif。
+     * 此前包含的 webp 在无第三方插件的 JDK 24 下 ImageIO.read 必然返回 null，
+     * 属于「白名单放行但实际永远失败」的死规则，已移除，避免文档与测试预期不一致。
+     */
     private static final Set<String> ALLOW_SUFFIX =
-            new HashSet<>(Arrays.asList(".jpg", ".jpeg", ".png", ".gif", ".webp"));
+            new HashSet<>(Arrays.asList(".jpg", ".jpeg", ".png", ".gif"));
 
     /** 单张图片大小上限（2MB）。 */
     private static final long MAX_SIZE = 2L * 1024 * 1024;

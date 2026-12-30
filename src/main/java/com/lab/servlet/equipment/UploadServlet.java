@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  * 登录拦截由 LoginFilter 负责，这里再做一次角色校验，防止普通学生直接 POST 上传文件。
  */
 @WebServlet("/upload")
-@MultipartConfig(maxFileSize = 5 * 1024 * 1024)
+@MultipartConfig(maxFileSize = 2 * 1024 * 1024, maxRequestSize = 2 * 1024 * 1024 + 64 * 1024)
 public class UploadServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(UploadServlet.class.getName());
