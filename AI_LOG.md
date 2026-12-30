@@ -285,6 +285,32 @@
 - **证据入库**：`docs/evidence/exp7/`（`build_output.txt`、`catalina_startup_pool.txt`、`tomcat_access_log_sample.txt`、`pool_check.sql.txt`、`README.md`）、`docs/evidence/demo/`（`approve_05_db_check.txt`、`remind_daily_limit.png`、`repair_state_matrix.md`）；`docs/部署验证材料.md` 新增第七节汇总并勾选留档清单，`approve_flow.mp4` 仍需本机人工录屏。
 - **审查重点**：证据文件的数字与结论均来自当次命令输出或数据库查询结果；测试造数、端口差异（8081）、越权请求的 302→403.jsp 行为均已如实标注，未将「重定向到 403 页」写成 HTTP 403 状态码。
 
+
+### 2026-12-30｜按课程第 3 版审查意见复核与整改
+
+- **任务背景**：课程 AI 审查（第 3 版，基线 `eda6a80`）提出 5 项代码问题、2 项「未回应」与 3 条答辩准备建议，要求修改代码、实验报告与答辩材料（PPT、AI 使用说明、演示脚本）。
+- **AI 建议**：逐条对照仓库真实路径复核；属实缺口改代码并运行期实测，不属实的在日志中给出证据位置，不按不存在的类名盲改。
+- **审查与处置**（逐条复核表）：
+
+| 审查意见 | 实际位置 | 复核结论 | 处置 |
+|---|---|---|---|
+| 逾期催还未做每日限催一次；升级脚本需补 `last_remind_time` | `BorrowServiceImpl#remind`（第 227-268 行，事务内 `findByIdForUpdate` 后 `isSameDay(last_remind_time, now)` 第 247-250 行、`isSameDay` 第 277-292 行）；`OverdueServiceImpl#scanOverdue` 第 60-65 行用 `NoticeDAO#existsRecent` 按天去重；`sql/upgrade_v2.sql` 第 46-49 行已有 `remind_count`、`last_remind_time` | **已实现，意见不属实**（引用的 `com.lab.equipment.controller.OverdueController` 不存在，实际在 `com.lab.service.impl`） | 不改业务代码；本次复测写入 `docs/evidence/demo/third_review_checks.txt` 第 3 节 |
+| 报修改「已报废」未联动设备状态 | `RepairServiceImpl#updateStatus`（第 74-140 行）：行锁 → `canTransit` 状态机 → 目标 3 时 `equipment.setStatus(STATUS_SCRAPPED)`、`setAvailable(0)`（第 113-114 行）→ 工单与设备更新同事务（第 118、122 行） | **已实现，意见不属实**（意见所指第 134 行是 `catch` 回滚块） | 不改业务代码；本次复测 `third_review_checks.txt` 第 4 节：工单 3 `0→3`，设备 11 `status 0→2`、`available 3→0` |
+| 导出 CSV 文件名格式不统一 | `ExportServlet#buildFileName`（原 `borrow_records_yyyyMMdd.csv` 与 `equipment_list_yyyyMMdd.csv` 前缀、粒度均不同） | **属实（真实缺口）** | 改为统一「模块_范围_时间戳.csv」（第 192-211 行）：模块 `borrow/equipment/overdue/trend/category`，范围 `admin` 或 `student_<用户名>`，时间戳 `yyyyMMddHHmmss`；新增 `safeUserToken`（第 214-230 行）过滤用户名非法字符后再拼文件名；`third_review_checks.txt` 第 1 节实测管理员 5 类、学生 2 类导出与 3 类 403 |
+| 上传接口未校验文件类型白名单 | `UploadUtil` 本已有后缀白名单（第 40-42 行）+ `ImageIO.read` 解码（第 86 行）+ 2MB（第 61 行）+ 像素 4000（第 91 行）+ UUID 改名（第 101 行）；`UploadServlet` 第 34-39 行仅管理员 | **部分属实（已有实现，但白名单含实际无法解码的 `.webp`，容器上限 5MB 与工具类 2MB 不一致）** | 移除 `.webp`，白名单统一 `.jpg/.jpeg/.png/.gif`；`UploadServlet` `@MultipartConfig` 由 5MB 对齐为 `maxFileSize=2MB`、`maxRequestSize=2MB+64KB`；`equipment/add.jsp`、`edit.jsp` 的 `accept` 去 `image/webp`；`third_review_checks.txt` 第 2 节实测合法 PNG 成功、纯文本改名 `.png`/scriptlet 改名 `.png`/`.jsp` 原名均拒绝且 `/upload` 无残留、学生上传 403 |
+| 部分 Service 仍直接抛 `SQLException` | `grep -rn "throws" src/main/java/com/lab/service` 无结果；各 `ServiceImpl` 只 `catch (SQLException)` 后回滚并包装为 `BusinessException`，DAO 统一 `DataAccessException` | **不属实** | 不改代码；证据见本文第二条 2026-12-28 复核表与 `docs/架构与数据库文档.md` 3.10 |
+| 未回应：JSP 公共模板未提取 | `src/main/webapp/common/layout-top.jsp`、`layout-bottom.jsp`，16 个带侧栏业务 JSP 用 `<%@ include file=... %>` 静态包含 | **已处理** | 不重复改；文档与权限控制检查表已有说明 |
+| 未回应：实验四至六报告未补交 | 8 份实验报告全部在库（`git ls-files "实验*.docx"`），含实验四、五、六 | **不属实** | 本次在实验四、五、六末尾各追加「附录：期末复核说明（2026-12-30）」，说明报告为当时 JavaEE 8 阶段记录、现实现已迁移 Jakarta EE 10 / Tomcat 11 / JDK 24，以仓库代码为准 |
+
+- **代码与文档改动**：
+  - `ExportServlet` 统一导出命名；`UploadUtil` 白名单收紧；`UploadServlet` 容器限制对齐；`equipment/add.jsp`、`edit.jsp` 的 `accept` 同步。
+  - `docs/架构与数据库文档.md` v1.3：3.5 节补 `OverdueScanListener → scanAll() → ScheduledExecutorService → OverdueServiceImpl` 调用链（逐一标注行号），3.8 节补导出命名规范，第六章更新催还/报修条目。
+  - `docs/部署验证材料.md`：新增 6.4「逾期扫描定时任务调用链（答辩演示用）」与第八节「第 3 版审查意见复核与补充实测」；实测证据 `docs/evidence/demo/third_review_checks.txt`。
+  - 答辩材料同步：`答辩材料/答辩PPT/…pptx`（P4 D3 卡补实际类名调用链、P7 上传用例更新）、`演示脚本.docx`（新增逾期扫描调用链演示与报修联动/上传校验口播）、`AI使用情况说明.docx`（记录本轮 AI 复核与取舍）、`答辩演讲稿.docx`（Q4 导出权限陈述更新为当前实现并补调用链答法）。
+- **验证证据**：`mvn -o -q -DskipTests clean package` 通过；隔离 Tomcat 11.0.20（8081）+ MySQL 8.0.46 运行期实测导出/上传/催还限频/报修报废联动，命令输出与 SQL 核对见 `third_review_checks.txt`；用例后重置演示库（借用 11、报修 3、通知 2）。答辩材料中 PPT 用 `slidep page replace` 更新并截图核对，docx 修改后重新打开校验文本（未运行期验证的录屏仍按第七节说明由本人录制）。
+- **审查重点**：AI 生成的导出文件名拼接属于响应头输出，已限制为服务端白名单常量 + 清洗后的用户名 + 时间戳，不含任何用户可控的原始字符串；上传校验以「后缀白名单 + ImageIO 真实解码」为准，不依赖可伪造的 `Content-Type`。
+
+
 ---
 
 ## 三、AI 生成 SQL / JSP / 事务代码审查清单

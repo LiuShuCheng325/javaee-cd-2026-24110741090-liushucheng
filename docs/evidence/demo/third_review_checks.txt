@@ -1,0 +1,74 @@
+# 第 3 版审查意见复核 · 运行期实测（2026-12-30 15:07）
+# 环境: Tomcat 11.0.20（隔离实例 8081）/ MySQL 8.0.46 / WAR 由当前仓库代码 mvn -o -DskipTests clean package 构建
+# 演示库先重置：reset ok: borrow=11 repair=3 notice=2
+
+## 1. 导出文件名（模块_范围_时间戳.csv）与越权裁剪
+[管理员]
+  GET /export?type=borrow    => Content-Disposition: attachment; filename="borrow_admin_20261230150536.csv"; filename*=UTF-8''borrow_admin_20261230150536.csv
+  GET /export?type=equipment => Content-Disposition: attachment; filename="equipment_admin_20261230150536.csv"; filename*=UTF-8''equipment_admin_20261230150536.csv
+  GET /export?type=overdue   => Content-Disposition: attachment; filename="overdue_admin_20261230150536.csv"; filename*=UTF-8''overdue_admin_20261230150536.csv
+  GET /export?type=trend     => Content-Disposition: attachment; filename="trend_admin_20261230150537.csv"; filename*=UTF-8''trend_admin_20261230150537.csv
+  GET /export?type=category  => Content-Disposition: attachment; filename="category_admin_20261230150537.csv"; filename*=UTF-8''category_admin_20261230150537.csv
+[学生]
+  GET /export?type=borrow    => HTTP 200 | Content-Disposition: attachment; filename="borrow_student_student_20261230150537.csv"; filename*=UTF-8''borrow_student_student_20261230150537.csv
+  GET /export?type=equipment => HTTP 200 | Content-Disposition: attachment; filename="equipment_student_student_20261230150537.csv"; filename*=UTF-8''equipment_student_student_20261230150537.csv
+  GET /export?type=overdue   => HTTP 403 | （被 403 拒绝，无下载头）
+  GET /export?type=trend     => HTTP 403 | （被 403 拒绝，无下载头）
+  GET /export?type=category  => HTTP 403 | （被 403 拒绝，无下载头）
+
+## 2. 上传接口安全校验（UploadServlet -> UploadUtil）
+  规则：后缀白名单 .jpg/.jpeg/.png/.gif（转小写比对）+ ImageIO 真实解码 + 大小<=2MB + 像素<=4000 + UUID 重命名 + 仅管理员
+  上传前 /upload 文件数: 7
+  管理员上传合法图片 shot_apply.png -> /upload/c7eb68ea-95b5-4155-a259-ab886c5252af.png
+  管理员上传纯文本改名 fake.png      -> []（空串=拒绝）
+  管理员上传 scriptlet 改名 shell.png -> []（空串=拒绝）
+  管理员上传 shell.jsp 原名          -> []（空串=拒绝）
+  学生上传合法图片                   -> [][HTTP 403]
+  新增文件（应仅 1 个 UUID.png；无 .jsp）：
+    c7eb68ea-95b5-4155-a259-ab886c5252af.png
+
+## 3. 催还每日一次（BorrowServiceImpl#remind，行锁 + last_remind_time 同日比较）
+[首次催还 borrow_record#5]
+  页面提示: 催还提醒已发送给借用人
+== use lab_equipment
+updated=0
+== SELECT id,status,remind_count,last_remind_time FROM borrow_record WHERE id=5
+id	status	remind_count	last_remind_time
+5	4	1	2026-12-30 15:05:40
+== SELECT COUNT(*) AS notice_cnt FROM notice WHERE borrow_id=5
+notice_cnt
+1
+[当日第二次催还 borrow_record#5]
+  页面提示: 今日已对该记录发送过催还提醒，请于明日再试
+== use lab_equipment
+updated=0
+== SELECT id,status,remind_count,last_remind_time FROM borrow_record WHERE id=5
+id	status	remind_count	last_remind_time
+5	4	1	2026-12-30 15:05:40
+== SELECT COUNT(*) AS notice_cnt FROM notice WHERE borrow_id=5
+notice_cnt
+1
+
+## 4. 报修状态变更联动设备状态（RepairServiceImpl#updateStatus：同一事务更新工单与设备）
+[处理前] 工单 3（设备 11）
+== use lab_equipment
+updated=0
+== SELECT id,equipment_id,status,handler,complete_time FROM repair_record WHERE id=3
+id	equipment_id	status	handler	complete_time
+3	11	0	null	null
+== SELECT id,eq_name,stock,available,status FROM equipment WHERE id=11
+id	eq_name	stock	available	status
+11	电热鼓风干燥箱	3	3	0
+[管理员 POST /repair action=handle id=3 status=3（已报废）]
+  页面提示: 报修工单已更新
+== use lab_equipment
+updated=0
+== SELECT id,equipment_id,status,handler,remark,complete_time FROM repair_record WHERE id=3
+id	equipment_id	status	handler	remark	complete_time
+3	11	3	系统管理员	第三轮复核：报废联动	2026-12-30 15:05:48
+== SELECT id,eq_name,stock,available,status FROM equipment WHERE id=11
+id	eq_name	stock	available	status
+11	电热鼓风干燥箱	3	0	2
+
+## 5. 用例结束后重置演示库
+  reset ok: borrow=11 repair=3 notice=2
