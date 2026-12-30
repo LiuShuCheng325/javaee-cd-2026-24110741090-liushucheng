@@ -39,7 +39,7 @@ public class OverdueScanListener implements ServletContextListener {
         // 启动即扫一次，失败不能阻断应用启动
         try {
             int overdueCount = overdueService.scanAll();
-            LOGGER.info("[逾期扫描] 启动扫描完成，当前逾期 " + overdueCount + " 条");
+            LOGGER.info("[逾期扫描] 启动扫描完成，本次新标记逾期 " + overdueCount + " 条");
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "[逾期扫描] 启动扫描失败，可能数据库尚未就绪", e);
         }
@@ -69,7 +69,7 @@ public class OverdueScanListener implements ServletContextListener {
         try {
             int overdueCount = overdueService.scanAll();
             if (overdueCount > 0) {
-                LOGGER.info("[逾期扫描] 定时扫描完成，当前逾期 " + overdueCount + " 条");
+                LOGGER.info("[逾期扫描] 定时扫描完成，本次新标记逾期 " + overdueCount + " 条");
             }
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "[逾期扫描] 定时扫描失败", e);
