@@ -194,8 +194,10 @@ public class EquipmentDAOImpl implements EquipmentDAO {
 
     @Override
     public int restoreAvailable(Connection conn, Integer id, int quantity) {
-        // 关键：LEAST 保证归还后 available 不超过 stock
-        String sql = "UPDATE equipment SET available = LEAST(available + ?, stock) WHERE id = ?";
+        // 关键：LEAST 保证归还后 available 不超过 stock；
+        // status <> 2 保证已报废设备不会再被回补可用量（与报修报废联动规则一致）
+        String sql = "UPDATE equipment SET available = LEAST(available + ?, stock) "
+                + "WHERE id = ? AND status <> " + Equipment.STATUS_SCRAPPED;
         PreparedStatement pstmt = null;
         try {
             requireConnection(conn);

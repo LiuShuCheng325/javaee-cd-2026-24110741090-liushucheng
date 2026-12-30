@@ -72,4 +72,22 @@ public interface RepairRecordDAO {
      * @return 报修记录或 null
      */
     RepairRecord findById(Connection conn, Integer id);
+
+    /**
+     * 事务内按 ID 查询并锁定报修记录行（SELECT ... FOR UPDATE），
+     * 用于管理员处理工单时串行化同一工单的并发状态流转。
+     *
+     * @param conn 事务连接
+     * @param id   记录ID
+     * @return 报修记录或 null
+     */
+    RepairRecord findByIdForUpdate(Connection conn, Integer id);
+
+    /**
+     * 统计某设备未结束的报修工单数（待处理 0 / 处理中 1）。
+     *
+     * @param equipmentId 设备ID
+     * @return 未结束工单数
+     */
+    int countOpenByEquipment(Integer equipmentId);
 }

@@ -1,31 +1,12 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
 <%-- 权限校验统一由 RepairServlet 处理，本页面只做展示 --%>
-<c:set var="ctx" value="${pageContext.request.contextPath}" scope="page"/>
-<c:set var="user" value="${sessionScope.user}" scope="page"/>
 <c:set var="activeNav" value="repair-all" scope="page"/>
 <c:set var="pageTitle" value="报修处理" scope="page"/>
 
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${fn:escapeXml(pageTitle)} - 实验室设备借用管理系统</title>
-    <%@ include file="/common/css.jsp" %>
-</head>
-<body>
-
-<div class="app-shell">
-    <%@ include file="/common/sidebar.jsp" %>
-
-    <div class="main">
-        <%@ include file="/common/navbar.jsp" %>
-
-        <div class="page">
+<%@ include file="/common/layout-top.jsp" %>
             <div class="page-head">
                 <div>
                     <h1>${fn:escapeXml(pageTitle)}</h1>
@@ -71,7 +52,7 @@
                                         <th style="width:100px">状态</th>
                                         <th>处理人</th>
                                         <th>处理意见</th>
-                                        <th class="text-right" style="width:130px">操作</th>
+                                        <th class="text-right" style="width:220px">操作</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -88,8 +69,17 @@
                                                     <c:when test="${rec.status == 0}">
                                                         <span class="tag tag--pending">待处理</span>
                                                     </c:when>
+                                                    <c:when test="${rec.status == 1}">
+                                                        <span class="tag tag--repair">处理中</span>
+                                                    </c:when>
+                                                    <c:when test="${rec.status == 2}">
+                                                        <span class="tag tag--approved">已完成</span>
+                                                    </c:when>
+                                                    <c:when test="${rec.status == 3}">
+                                                        <span class="tag tag--scrap">已报废</span>
+                                                    </c:when>
                                                     <c:otherwise>
-                                                        <span class="tag tag--returned">已处理</span>
+                                                        <span class="tag tag--plain">未知</span>
                                                     </c:otherwise>
                                                 </c:choose>
                                             </td>
@@ -108,16 +98,33 @@
                                             <td class="text-right">
                                                 <div class="actions" style="justify-content:flex-end">
                                                     <c:choose>
-                                                        <c:when test="${rec.status == 0}">
-                                                            <form action="${ctx}/repair" method="post" style="display:inline">
+                                                        <%-- 状态机：0 待处理 → 1 处理中 / 2 已完成 / 3 已报废；1 → 2 / 3；2、3 为终态 --%>
+                                                        <c:when test="${rec.status == 0 || rec.status == 1}">
+                                                            <c:if test="${rec.status == 0}">
+                                                                <form action="${ctx}/repair" method="post" style="display:inline">
+                                                                    <input type="hidden" name="action" value="handle">
+                                                                    <input type="hidden" name="id" value="${rec.id}">
+                                                                    <input type="hidden" name="status" value="1">
+                                                                    <button type="submit" class="btn btn--ghost btn--sm">开始处理</button>
+                                                                </form>
+                                                            </c:if>
+                                                            <form action="${ctx}/repair" method="post" style="display:inline"
+                                                                  onsubmit="return confirm('确认该工单已完成维修？完成后设备恢复为正常状态。')">
                                                                 <input type="hidden" name="action" value="handle">
                                                                 <input type="hidden" name="id" value="${rec.id}">
-                                                                <input type="hidden" name="status" value="1">
-                                                                <button type="submit" class="btn btn--ok btn--sm">标记已处理</button>
+                                                                <input type="hidden" name="status" value="2">
+                                                                <button type="submit" class="btn btn--ok btn--sm">完成</button>
+                                                            </form>
+                                                            <form action="${ctx}/repair" method="post" style="display:inline"
+                                                                  onsubmit="return confirm('确认将该设备判定为报废？报废后设备可用量清零，且不再接受借用。')">
+                                                                <input type="hidden" name="action" value="handle">
+                                                                <input type="hidden" name="id" value="${rec.id}">
+                                                                <input type="hidden" name="status" value="3">
+                                                                <button type="submit" class="btn btn--danger btn--sm">报废</button>
                                                             </form>
                                                         </c:when>
                                                         <c:otherwise>
-                                                            <span class="muted f-12">已完成</span>
+                                                            <span class="muted f-12">已终结</span>
                                                         </c:otherwise>
                                                     </c:choose>
                                                 </div>
@@ -131,11 +138,7 @@
                     </c:choose>
                 </div>
             </section>
-        </div>
-
-        <%@ include file="/common/footer.jsp" %>
-    </div>
-</div>
+        <%@ include file="/common/layout-bottom.jsp" %>
 
 <div class="toast-host" id="toastHost"
      data-msg="${fn:escapeXml(msg)}" data-err="${fn:escapeXml(errMsg)}"></div>

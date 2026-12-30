@@ -123,6 +123,43 @@ public class RepairRecordDAOImpl implements RepairRecordDAO {
         return queryOne(conn, BASE_SELECT + "WHERE rr.id=?", id);
     }
 
+    @Override
+    public RepairRecord findByIdForUpdate(Connection conn, Integer id) {
+        // 行锁：同一工单的「处理中 / 已完成 / 已报废」并发操作在此串行，后到者读到最新状态后再做流转校验
+        return queryOne(conn, BASE_SELECT + "WHERE rr.id=? FOR UPDATE", id);
+    }
+
+    @Override
+    public int countOpenByEquipment(Integer equipmentId) {
+        String sql = "SELECT COUNT(*) FROM repair_record WHERE equipment_id=? AND status IN (0,1)";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            if (conn == null) {
+                return 0;
+            }
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setInt(1, equipmentId);
+            rs = pstmt.executeQuery();
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "统计设备未结束报修工单失败", e);
+            throw new DataAccessException("统计设备未结束报修工单失败", e);
+        } finally {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException ignored) {
+                    LOGGER.log(Level.FINEST, "关闭 ResultSet 失败", ignored);
+                }
+            }
+            DBUtil.closeQuietly(pstmt);
+            DBUtil.closeQuietly(conn);
+        }
+    }
+
     /**
      * 查询单条报修记录。
      *

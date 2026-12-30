@@ -2,8 +2,10 @@ package com.lab.service.impl;
 
 import com.lab.dao.BorrowRecordDAO;
 import com.lab.dao.EquipmentDAO;
+import com.lab.dao.RepairRecordDAO;
 import com.lab.dao.impl.BorrowRecordDAOImpl;
 import com.lab.dao.impl.EquipmentDAOImpl;
+import com.lab.dao.impl.RepairRecordDAOImpl;
 import com.lab.entity.Equipment;
 import com.lab.exception.BusinessException;
 import com.lab.service.EquipmentService;
@@ -20,6 +22,7 @@ public class EquipmentServiceImpl implements EquipmentService {
 
     private final EquipmentDAO equipmentDAO = new EquipmentDAOImpl();
     private final BorrowRecordDAO borrowRecordDAO = new BorrowRecordDAOImpl();
+    private final RepairRecordDAO repairRecordDAO = new RepairRecordDAOImpl();
 
     @Override
     public List<Equipment> findAll() {
@@ -69,6 +72,10 @@ public class EquipmentServiceImpl implements EquipmentService {
         // 存在未结束的借用记录（待审批/借用中/逾期）时拒绝删除
         if (borrowRecordDAO.countActiveByEquipment(id) > 0) {
             throw new BusinessException("该设备仍有关联的借用记录（待审批/借用中/逾期），无法删除");
+        }
+        // 存在未结束的报修工单（待处理/处理中）时拒绝删除，避免工单后续无法联动设备状态
+        if (repairRecordDAO.countOpenByEquipment(id) > 0) {
+            throw new BusinessException("该设备仍有未结束的报修工单（待处理/处理中），无法删除");
         }
         return equipmentDAO.delete(id);
     }
@@ -129,6 +136,15 @@ public class EquipmentServiceImpl implements EquipmentService {
         }
         if (equipment.getStatus() == null) {
             equipment.setStatus(Equipment.STATUS_NORMAL);
+        }
+        if (equipment.getStatus() != Equipment.STATUS_NORMAL
+                && equipment.getStatus() != Equipment.STATUS_REPAIRING
+                && equipment.getStatus() != Equipment.STATUS_SCRAPPED) {
+            throw new BusinessException("设备状态参数不合法");
+        }
+        // 已报废设备的可用量恒为 0：新增/编辑保存时强制清零，与报修报废联动保持一致
+        if (equipment.getStatus() == Equipment.STATUS_SCRAPPED) {
+            equipment.setAvailable(0);
         }
     }
 

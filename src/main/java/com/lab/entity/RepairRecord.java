@@ -3,6 +3,19 @@ package com.lab.entity;
 import java.util.Date;
 
 public class RepairRecord {
+
+    /** 状态：待处理。 */
+    public static final int STATUS_PENDING = 0;
+
+    /** 状态：处理中。 */
+    public static final int STATUS_PROCESSING = 1;
+
+    /** 状态：已完成（终态）。 */
+    public static final int STATUS_COMPLETED = 2;
+
+    /** 状态：已报废（终态）。 */
+    public static final int STATUS_SCRAPPED = 3;
+
     private Integer id;
     private Integer equipmentId;
     private Integer userId;
