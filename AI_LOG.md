@@ -249,6 +249,21 @@
   - **构建配置修正**：打包后发现 `src/main/webapp/WEB-INF/lib` 被重新生成，定位到 `pom.xml` 的 `maven-war-plugin` 误用 `<webappDirectory>src/main/webapp</webappDirectory>`——该参数是「组装输出目录」，会把依赖与编译产物写回源码目录（历史上手工 jar 的来源）；已改为 `<warSourceDirectory>src/main/webapp</warSourceDirectory>`，重新 `mvn clean package` 后 `src/main/webapp/WEB-INF/` 仅剩 `web.xml`，构建产物只出现在 `target/`。
 - **验证证据**：`mvn -o -q -DskipTests compile` 通过；`mvn -o -DskipTests clean package` 生成的 `target/lab_equipment.war` 名称、大小与内容校验通过（`unzip -l` 可见 `druid-1.2.16.jar`、`mysql-connector-j-8.0.33.jar`、`jakarta.servlet.jsp.jstl-3.0.1.jar` 等）；Git 历史新增提交均按 `类型(模块): 描述` 书写并在推送前用 `git log --oneline` 复核。
 
+- **第三轮补充（2026-12-30，依据第 2 版审查意见）**：
+  - **审查路径核对**：第 2 版意见引用的 `src/main/java/com/lab/equipment/controller/OverdueController.java`、`src/main/java/com/lab/equipment/service/RepairService.java`、`WebContent/WEB-INF/views/...` 在本仓库并不存在（本项目实际包名为 `com.lab.servlet` / `com.lab.service` / `com.lab.dao`，视图在 `src/main/webapp`）。逐条按真实代码路径复核如下：
+
+    | 审查意见 | 实际位置 | 复核结论 | 处置 |
+    |---|---|---|---|
+    | 逾期管理仅基础查询、催还未实现、缺少每日限催一次 | `BorrowServiceImpl#remind`（第 227-268 行）、`OverdueServiceImpl#scanOverdue/scanDueSoon`（第 39-114 行）、`BorrowServlet#handleRemind`、`borrow/overdue.jsp` | 已完整实现：POST 催还、仅状态 1/4 可催、`isSameDay(lastRemind, now)` 拒绝同日重复催还、事务内 `findByIdForUpdate` + 写 `notice(type=2)` + `remind_count+1`；自动扫描启动即扫 + 每 30 分钟 + 进入逾期页再扫 | 逻辑无需改动；在 `docs/部署验证材料.md` 6.2 节补充触发条件、演示 SQL 与验证点 |
+    | 报修工单缺少状态流转控制，已报废未联动设备可用状态 | `RepairServiceImpl#updateStatus`（原第 72-124 行）、`allRepairs.jsp` | **属实**：原实现只校验目标值 1/2/3，可将已完成/已报废工单改回处理中或重复处理；已报废只改 `equipment.status` 未清零 `available`；页面仅有「标记已处理」一个按钮 | 已修复：`RepairRecord.STATUS_*` 常量（第 8-18 行）；`RepairRecordDAO#findByIdForUpdate`（接口第 84 行，实现第 127 行）行锁；`updateStatus`（第 74-142 行）+ `canTransit`（第 164-174 行）状态机：0→1/2/3、1→2/3、2/3 终态；报废置 `available=0`；`EquipmentServiceImpl#validate` 第 146 行强制报废可用量为 0、`delete` 第 77 行拒绝删除有未结束工单的设备；`EquipmentDAOImpl#restoreAvailable` 第 198-200 行 SQL 加 `status <> 2`；`allRepairs.jsp` 补状态标签与「开始处理/完成/报废」POST 按钮 |
+    | Service 层方法直接抛 `SQLException` | `src/main/java/com/lab/service` 全部接口与实现 | 不属实：Service 接口无 `throws`，`ServiceImpl` 8 处 `catch (SQLException)` 均回滚并包装为 `BusinessException`；DAO 统一包装 `DataAccessException`。但复核发现 `UserDAOImpl` 5 处 `catch (SQLException)` 仅记日志后返回 null/空集合，属于吞异常 | 已修复：`UserDAOImpl` 5 处 `catch` 块（第 38、64、90、120、146 行）改为 `throw new DataAccessException(..., e)`，与其他 DAO 一致 |
+    | 多个 JSP 重复头部与权限校验逻辑，建议 `<jsp:include>` 复用 | `src/main/webapp/common/` 与 16 个带侧栏页面 | 部分属实：此前已用静态包含复用 `css/sidebar/navbar/footer/pager`，但每页仍重复 page 指令、taglib、未登录重定向、doctype/head/body 骨架 | 已重构：新增 `common/layout-top.jsp`（38 行）与 `common/layout-bottom.jsp`（9 行），16 个页面统一 `<%@ include %>`；**不使用 `<jsp:include>`**：`ctx`/`user`/`activeNav`/`qs` 是 page 作用域变量，动态包含无法共享且每请求有运行期开销，静态包含在翻译期展开；模板内集中一次未登录重定向 |
+    | 补充管理员审批流程录屏、催还触发条件、报修状态测试用例 | `docs/部署验证材料.md` | 原文档只有部署留档，无演示素材 | 已新增第六节：6.1 审批流程录屏分镜 + 核对 SQL + 采集命令（录屏文件需本机运行后录制，不预置伪造素材）；6.2 催还触发条件与演示 SQL；6.3 报修状态 13 条测试用例（TC-RP-01~13） |
+    | README 补充连接池示例、定时任务启动方式、常见错误排查 | `README.md` | 连接池示例已在 5.3 节；缺定时任务说明与系统化排错表 | 已新增 5.6 节（`OverdueScanListener` 生命周期、日志、手动触发、限制）与 5.7 节（12 类常见故障与处理）；仓库结构增加 `答辩材料/`、`common/layout-*` 与实验报告索引 |
+    | 实验四/五/六报告缺失、提交信息不规范 | `git ls-files "*.docx"`、`git log` | 报告不属实：8 份实验报告全部在库（含实验四/五/六）；提交信息在 2026-12-28 已全部改为「类型(模块): 描述」 | README 7.1 增加实验报告索引与 `git ls-files` 核对说明；实验七、实验八追加 2026-12-30 期末补充说明；答辩 PPT、演示脚本、演讲稿、AI 使用情况说明入库 `答辩材料/` |
+  - **答辩材料入库与一致性修正**：`答辩材料/答辩PPT/实验室设备借用管理系统-答辩PPT.pptx`、`演示脚本.docx`、`答辩演讲稿.docx`、`AI使用情况说明.docx`；演示脚本中已过期的「README 演示密码与登录页不一致、需修正 README」提示已删除（仓库 README 5.5、`sql/lab_equipment.sql`、`login.jsp` 三处演示账号与口令一致）。
+  - **验证证据**：`mvn -o -q -DskipTests compile` 通过；`mvn -o -DskipTests clean package` 产出 `target/lab_equipment.war`；使用 Tomcat 11 Jasper `org.apache.jasper.JspC` 对 `src/main/webapp` 全部 29 个 JSP（27 页面 + 2 模板）执行 `-compile` 校验，输出「出现[0]个错误」，生成 29 个 `.class`；本机 MySQL 未启动（3306 未监听），报修状态机与催还的运行期验证需按 `docs/部署验证材料.md` 6.2/6.3 采集后补记。
+
 ---
 
 ## 三、AI 生成 SQL / JSP / 事务代码审查清单
