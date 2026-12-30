@@ -1,3 +1,6 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%-- ============================================================
      设备一览（卡片视图 / 表格视图 双视图切换）
      数据：equipmentList、total、pageNum、pageTotal、keyword、eqType、status
@@ -5,32 +8,10 @@
            因此 c:set / 属性值里禁止出现 "X ? a : b" 三元表达式，
            一律改用 c:choose 或预先算好的字符串变量。
      ============================================================ --%>
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-<c:if test="${empty sessionScope.user}">
-    <c:redirect url="/login.jsp"/>
-</c:if>
-<c:set var="ctx" value="${pageContext.request.contextPath}" scope="page"/>
-<c:set var="user" value="${sessionScope.user}" scope="page"/>
 <c:set var="activeNav" value="equipment" scope="page"/>
 <c:set var="pageTitle" value="设备一览" scope="page"/>
 <c:set var="qs" value="&keyword=${fn:escapeXml(keyword)}&eqType=${fn:escapeXml(eqType)}&status=${status}" scope="page"/>
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>设备一览 · 实验室设备借用管理系统</title>
-    <%@ include file="/common/css.jsp" %>
-</head>
-<body>
-<div class="app-shell">
-    <%@ include file="/common/sidebar.jsp" %>
-    <div class="main">
-        <%@ include file="/common/navbar.jsp" %>
-
-        <main class="page">
+<%@ include file="/common/layout-top.jsp" %>
             <div class="page-head">
                 <div>
                     <h1>设备一览</h1>
@@ -348,10 +329,7 @@
                     </div>
                 </c:if>
             </section>
-        </main>
-        <%@ include file="/common/footer.jsp" %>
-    </div>
-</div>
+        <%@ include file="/common/layout-bottom.jsp" %>
 
 <div class="toast-host" id="toastHost"
      data-msg="${fn:escapeXml(msg)}" data-err="${fn:escapeXml(errMsg)}"></div>

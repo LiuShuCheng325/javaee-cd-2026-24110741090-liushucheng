@@ -1,34 +1,15 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%-- ============================================================
      逾期与提醒（管理员）：逾期清单 + 一键催还（POST /borrow?action=remind）
      数据：recordList、pageNum、pageTotal、total、keyword
      注意：循环变量禁止用 eq / ne / lt / gt 等 EL 关键字
      ============================================================ --%>
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-<c:if test="${empty sessionScope.user}">
-    <c:redirect url="/login.jsp"/>
-</c:if>
-<c:set var="ctx" value="${pageContext.request.contextPath}" scope="page"/>
-<c:set var="user" value="${sessionScope.user}" scope="page"/>
 <c:set var="activeNav" value="borrow-overdue" scope="page"/>
+<c:set var="pageTitle" value="逾期与提醒" scope="page"/>
 <c:set var="qs" value="&keyword=${fn:escapeXml(keyword)}" scope="page"/>
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>逾期与提醒 · 实验室设备借用管理系统</title>
-    <%@ include file="/common/css.jsp" %>
-</head>
-<body>
-<div class="app-shell">
-    <%@ include file="/common/sidebar.jsp" %>
-    <div class="main">
-        <%@ include file="/common/navbar.jsp" %>
-
-        <main class="page">
+<%@ include file="/common/layout-top.jsp" %>
             <div class="page-head">
                 <div>
                     <h1>逾期与提醒</h1>
@@ -146,9 +127,6 @@
                     </div>
                 </c:if>
             </section>
-        </main>
-        <%@ include file="/common/footer.jsp" %>
-    </div>
-</div>
+        <%@ include file="/common/layout-bottom.jsp" %>
 </body>
 </html>

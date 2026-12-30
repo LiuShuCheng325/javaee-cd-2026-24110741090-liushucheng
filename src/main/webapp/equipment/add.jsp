@@ -1,29 +1,11 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%-- 权限校验统一由 EquipmentServlet#requireAdmin 处理，本页面只做展示 --%>
-<c:set var="ctx" value="${pageContext.request.contextPath}" scope="page"/>
-<c:set var="user" value="${sessionScope.user}" scope="page"/>
 <c:set var="activeNav" value="equipment" scope="page"/>
 <c:set var="pageTitle" value="新增设备" scope="page"/>
 
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${fn:escapeXml(pageTitle)} - 实验室设备借用管理系统</title>
-    <%@ include file="/common/css.jsp" %>
-</head>
-<body>
-
-<div class="app-shell">
-    <%@ include file="/common/sidebar.jsp" %>
-
-    <div class="main">
-        <%@ include file="/common/navbar.jsp" %>
-
-        <div class="page">
+<%@ include file="/common/layout-top.jsp" %>
             <div class="page-head">
                 <div>
                     <h1>${fn:escapeXml(pageTitle)}</h1>
@@ -155,11 +137,7 @@
                     </section>
                 </div>
             </div>
-        </div>
-
-        <%@ include file="/common/footer.jsp" %>
-    </div>
-</div>
+        <%@ include file="/common/layout-bottom.jsp" %>
 
 <div class="toast-host" id="toastHost"
      data-msg="${fn:escapeXml(msg)}" data-err="${fn:escapeXml(errMsg)}"></div>

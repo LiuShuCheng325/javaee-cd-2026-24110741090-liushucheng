@@ -1,19 +1,14 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%-- ============================================================
      设备详情（左：设备图 + 库存；右：完整参数 + 最近借用）
      依赖：equipment、recentList
      注意：循环变量禁止用 eq / ne / lt / gt 等 EL 关键字（会被当作运算符）
      ============================================================ --%>
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-<c:if test="${empty sessionScope.user}">
-    <c:redirect url="/login.jsp"/>
-</c:if>
-<c:set var="ctx" value="${pageContext.request.contextPath}" scope="page"/>
-<c:set var="user" value="${sessionScope.user}" scope="page"/>
 <c:set var="activeNav" value="equipment-detail" scope="page"/>
 <c:set var="item" value="${equipment}" scope="page"/>
+<c:set var="pageTitle" value="${item.eqName} · 设备详情" scope="page"/>
 <c:set var="pct" value="0" scope="page"/>
 <c:if test="${item.stock gt 0}">
     <c:set var="pct" value="${item.available * 100 / item.stock}" scope="page"/>
@@ -25,21 +20,7 @@
 <c:if test="${pct le 0}">
     <c:set var="barCls" value="bar bar--danger" scope="page"/>
 </c:if>
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${fn:escapeXml(item.eqName)} · 设备详情</title>
-    <%@ include file="/common/css.jsp" %>
-</head>
-<body>
-<div class="app-shell">
-    <%@ include file="/common/sidebar.jsp" %>
-    <div class="main">
-        <%@ include file="/common/navbar.jsp" %>
-
-        <main class="page">
+<%@ include file="/common/layout-top.jsp" %>
             <div class="page-head">
                 <div>
                     <h1>${fn:escapeXml(item.eqName)}</h1>
@@ -201,9 +182,6 @@
                     </div>
                 </section>
             </div>
-        </main>
-        <%@ include file="/common/footer.jsp" %>
-    </div>
-</div>
+        <%@ include file="/common/layout-bottom.jsp" %>
 </body>
 </html>
