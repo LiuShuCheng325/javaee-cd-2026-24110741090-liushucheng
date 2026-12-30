@@ -1,0 +1,65 @@
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: Server.服务器版本: Apache Tomcat/11.0.20
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 服务器构建:        Mar 16 2026 17:09:18 UTC
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 服务器版本号:      11.0.20.0
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 操作系统名称:      Windows 11
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: OS.版本:           10.0
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 架构:              amd64
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: Java 环境变量:     D:\JavaSY\Java\jdk-24
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: Java虚拟机版本:    24+36-3646
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: JVM.供应商:        Oracle Corporation
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: CATALINA_BASE:     C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\tmp\tomcat-base
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: CATALINA_HOME:     D:\JavaSY\apache-tomcat-11.0.20
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 命令行参数：       -Dcatalina.home=D:/JavaSY/apache-tomcat-11.0.20
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 命令行参数：       -Dcatalina.base=C:/Users/ASUS/WorkBuddy/2026-12-28-15-17-38/tmp/tomcat-base
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 命令行参数：       -Djava.io.tmpdir=C:/Users/ASUS/WorkBuddy/2026-12-28-15-17-38/tmp/tomcat-base/temp
+12月 30, 2026 10:59:35 上午 org.apache.catalina.startup.VersionLoggerListener log
+信息: 命令行参数：       -Dfile.encoding=UTF-8
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.apache.tomcat.jni.Library in an unnamed module (file:/D:/JavaSY/apache-tomcat-11.0.20/lib/tomcat-jni.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+12月 30, 2026 10:59:35 上午 org.apache.catalina.core.AprLifecycleListener lifecycleEvent
+信息: 使用APR版本[1.7.6]加载了基于APR的Apache Tomcat本机库[2.0.14]。
+12月 30, 2026 10:59:35 上午 org.apache.catalina.core.AprLifecycleListener initializeSSL
+信息: OpenSSL成功初始化 [OpenSSL 3.5.5 27 Jan 2026]
+12月 30, 2026 10:59:36 上午 org.apache.coyote.AbstractProtocol init
+信息: 初始化协议处理器 ["http-nio-8081"]
+12月 30, 2026 10:59:36 上午 org.apache.catalina.startup.Catalina load
+信息: 服务器在[1045]毫秒内初始化
+12月 30, 2026 10:59:36 上午 org.apache.catalina.core.StandardService startInternal
+信息: 正在启动服务[Catalina]
+12月 30, 2026 10:59:36 上午 org.apache.catalina.core.StandardEngine startInternal
+信息: 正在启动 Servlet 引擎：[Apache Tomcat/11.0.20]
+12月 30, 2026 10:59:36 上午 org.apache.catalina.startup.HostConfig deployWAR
+信息: 正在部署web应用程序存档文件[C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\tmp\tomcat-base\webapps\lab_equipment.war]
+12月 30, 2026 10:59:40 上午 org.apache.jasper.servlet.TldScanner scanJars
+信息: 至少有一个JAR被扫描用于TLD但尚未包含TLD。 为此记录器启用调试日志记录，以获取已扫描但未在其中找到TLD的完整JAR列表。 在扫描期间跳过不需要的JAR可以缩短启动时间和JSP编译时间。
+12月 30, 2026 10:59:41 上午 com.lab.util.DBUtil getDataSource
+信息: Druid 连接池已创建：url=jdbc:mysql://127.0.0.1:3306/lab_equipment?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai，maxActive=10
+12月 30, 2026 10:59:42 上午 com.alibaba.druid.pool.DruidDataSource info
+信息: {dataSource-1} inited
+12月 30, 2026 10:59:42 上午 com.lab.listener.OverdueScanListener contextInitialized
+信息: [逾期扫描] 启动扫描完成，本次新标记逾期 0 条
+12月 30, 2026 10:59:42 上午 com.lab.listener.OverdueScanListener contextInitialized
+信息: [逾期扫描] 定时任务已启动，每 30 分钟执行一次
+12月 30, 2026 10:59:42 上午 org.apache.catalina.startup.HostConfig deployWAR
+信息: web应用程序存档文件[C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\tmp\tomcat-base\webapps\lab_equipment.war]的部署已在[5,919]ms内完成
+12月 30, 2026 10:59:42 上午 org.apache.coyote.AbstractProtocol start
+信息: 开始协议处理句柄["http-nio-8081"]
+12月 30, 2026 10:59:42 上午 org.apache.catalina.startup.Catalina start
+信息: [6555]毫秒后服务器启动

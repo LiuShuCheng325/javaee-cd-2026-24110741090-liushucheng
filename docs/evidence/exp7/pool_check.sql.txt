@@ -1,0 +1,16 @@
+# 采集时间: 2026-12-30 10:59:59（应用运行中，Druid 连接池 initialSize=2 / minIdle=2 / maxActive=10 / maxWait=5000ms）
+# SQL: SHOW STATUS LIKE 'Threads_connected'; SHOW PROCESSLIST; SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE DB='lab_equipment';
+
+== SHOW STATUS LIKE 'Threads_connected'
+Variable_name	Value
+Threads_connected	3
+== SHOW STATUS LIKE 'Threads_running'
+Variable_name	Value
+Threads_running	2
+== SELECT ID,USER,HOST,DB,COMMAND,TIME,STATE FROM information_schema.PROCESSLIST WHERE DB='lab_equipment'
+ID	USER	HOST	DB	COMMAND	TIME	STATE
+107	root	localhost:56089	lab_equipment	Sleep	19	
+108	root	localhost:56090	lab_equipment	Sleep	19	
+== SELECT COUNT(*) AS lab_equipment_conn FROM information_schema.PROCESSLIST WHERE DB='lab_equipment'
+lab_equipment_conn
+2

@@ -177,7 +177,7 @@
   - 启动扫描失败只记录警告、不阻断应用启动（数据库可能尚未就绪）；定时任务内部捕获异常，防止一次失败导致后续调度被取消。
   - 拒绝在 Filter 中做全量更新：每个请求都写库会拖慢响应且难以控制并发。
   - 补充：管理员访问逾期台账时再触发一次扫描，保证页面展示的是最新逾期状态。
-- **验证证据**：启动日志出现「启动扫描完成，当前逾期 N 条」与「定时任务已启动」；把一条借用记录预计归还时间改到过去后重启，记录状态自动变为 4（已逾期）且产生 `type=2` 站内提醒。
+- **验证证据**：启动日志出现「启动扫描完成，本次新标记逾期 N 条」与「定时任务已启动」；把一条借用记录预计归还时间改到过去后重启，记录状态自动变为 4（已逾期）且产生 `type=2` 站内提醒。
 
 ---
 
@@ -263,6 +263,27 @@
     | 实验四/五/六报告缺失、提交信息不规范 | `git ls-files "*.docx"`、`git log` | 报告不属实：8 份实验报告全部在库（含实验四/五/六）；提交信息在 2026-12-28 已全部改为「类型(模块): 描述」 | README 7.1 增加实验报告索引与 `git ls-files` 核对说明；实验七、实验八追加 2026-12-30 期末补充说明；答辩 PPT、演示脚本、演讲稿、AI 使用情况说明入库 `答辩材料/` |
   - **答辩材料入库与一致性修正**：`答辩材料/答辩PPT/实验室设备借用管理系统-答辩PPT.pptx`、`演示脚本.docx`、`答辩演讲稿.docx`、`AI使用情况说明.docx`；演示脚本中已过期的「README 演示密码与登录页不一致、需修正 README」提示已删除（仓库 README 5.5、`sql/lab_equipment.sql`、`login.jsp` 三处演示账号与口令一致）。
   - **验证证据**：`mvn -o -q -DskipTests compile` 通过；`mvn -o -DskipTests clean package` 产出 `target/lab_equipment.war`；使用 Tomcat 11 Jasper `org.apache.jasper.JspC` 对 `src/main/webapp` 全部 29 个 JSP（27 页面 + 2 模板）执行 `-compile` 校验，输出「出现[0]个错误」，生成 29 个 `.class`；本机 MySQL 未启动（3306 未监听），报修状态机与催还的运行期验证需按 `docs/部署验证材料.md` 6.2/6.3 采集后补记。
+
+### 2026-12-30｜运行期部署验证与证据入库（MySQL 8 启动后）
+
+- **任务背景**：本机 MySQL 8（3306）启动后，按 `docs/部署验证材料.md` 第 5 节与第六节在真实 Tomcat 11 + MySQL 8 环境补做运行期验证，并将日志/截图/测试结果作为实验七与中期演示证据入库。
+- **AI 建议**：由 AI 直接执行构建、部署、造数、发请求并采集真实输出；不预置或伪造日志与截图。
+- **审查与处置**（AI 生成/执行的命令与结论逐项复核）：
+  - **部署方式核对**：本机 8080 已被 IntelliJ IDEA 启动的另一课程项目（`D:\shiyan\lab-equipment`，根上下文）占用；未停该进程，另建隔离 `CATALINA_BASE`（仅改 `server.xml` 端口 8081/8006/8444）部署同一份 `target/lab_equipment.war`，数据库与 WAR 均来自本仓库。
+  - **日志文案修正**：实测发现 `OverdueScanListener` 第 42、72 行把 `scanAll()` 返回的「本次新标记数」写成「当前逾期 N 条」，演示库已有 3 条逾期时启动日志却显示 0 条，易误读；已改为「本次新标记逾期 N 条」，同步更新 `README.md` 5.6 节日志示例与本日志 2026-11-24 条目。`scanOverdue()` 返回 `changed` 的语义未变，不影响业务。
+  - **文档 SQL 修正**：`docs/部署验证材料.md` 6.1 节核对 SQL 原写 `SELECT ..., approve_time FROM borrow_record`，但 `borrow_record` 表（`sql/lab_equipment.sql`）并无 `approve_time` 列，实测报 `Unknown column 'approve_time'`；已从该 SQL 中删除该列（审批人、审批备注、状态仍在同一查询核对）。
+  - **测试数据前置**：TC-RP-01 需「工单 0 + 设备维修中」，演示库中 `repair_record#3` 为 0 但 `equipment#11.status=0`，执行 `UPDATE equipment SET status=1 WHERE id=11` 造前置；TC-RP-11 直接插入 `borrow_record#13`（报废设备 5 上的借用中记录）；库存不足回滚用例直接插入 `quantity=999` 的待审批记录。所有造数均记录在 `docs/evidence/demo/repair_state_matrix.md`，用例结束后用 `sql/lab_equipment.sql` 整体重置演示库。
+  - **页面提示提取**：以 `curl -L` 跟随 302 后抓取最终页面文本中的 flash 原文，而非仅凭 HTTP 状态码判断；学生越权 `POST /repair action=handle` 由 `RepairServlet#handleRepair` 重定向到 `/error/403.jsp`（数据库未变更），学生直访管理员 JSP 由 `LoginFilter` 返回真实 403（访问日志可查）。
+- **实测结果**：
+  - 构建：`mvn -o -DskipTests clean package` → `BUILD SUCCESS`，WAR 19,416,682 字节，含 `web.xml`、`LoginServlet.class`、`druid-1.2.16.jar`、`mysql-connector-j-8.0.33.jar`、`OverdueScanListener.class`、`borrow/overdue.jsp`。
+  - 启动：`Druid 连接池已创建…maxActive=10`、`{dataSource-1} inited`、`[逾期扫描] 启动扫描完成，本次新标记逾期 0 条`、`[逾期扫描] 定时任务已启动，每 30 分钟执行一次`、WAR 部署 5,919 ms 完成。
+  - 连接池：运行期 `Threads_connected=3`，`information_schema.PROCESSLIST` 中 `DB='lab_equipment'` 的连接 2 条（Sleep），与 `initialSize=2` 一致。
+  - 访问日志：105 条 `lab_equipment` 请求（200×51、302×50、403×4、500×0）；4 条 403 依次为 `student` 直访 `/borrow/pending.jsp`、`/repair/allRepairs.jsp`、`/equipment/add.jsp`、`/admin/users.jsp`。
+  - 审批/归还：申请后 `available=15` 不变 → 审批后 `status=1`、`available=14`、`notice(type=3)` 新增 → 重复审批被拒且库存仍 14 → 归还后 `status=3`、`available=15`；`quantity=999` 的审批提示「库存不足，无法通过审批」，记录、库存、通知均未变化（整单回滚）。
+  - 逾期与催还：把 `borrow_record#10` 到期时间改到昨天后进入逾期页 → `status 1→4`、`remind_count 0→1`、新增 1 条 `notice(type=2)`，再次进入不重复；对记录 5 首次催还成功（`remind_count 0→1`、`last_remind_time=2026-12-30 10:53:02`），当日第二次被拒「今日已对该记录发送过催还提醒，请于明日再试」且 `remind_count` 仍为 1；对 `status=3` 记录催还提示「只有借用中或已逾期的记录才能催还」。
+  - 报修状态机：TC-RP-01 ~ TC-RP-13 全部通过（0→1/2/3、1→2/3、终态拒绝、同状态拒绝、学生越权、GET 限制、报废联动 `available=0`、报废设备归还 `available` 保持 0、有未结束工单设备禁删、报废设备禁借）。
+- **证据入库**：`docs/evidence/exp7/`（`build_output.txt`、`catalina_startup_pool.txt`、`tomcat_access_log_sample.txt`、`pool_check.sql.txt`、`README.md`）、`docs/evidence/demo/`（`approve_05_db_check.txt`、`remind_daily_limit.png`、`repair_state_matrix.md`）；`docs/部署验证材料.md` 新增第七节汇总并勾选留档清单，`approve_flow.mp4` 仍需本机人工录屏。
+- **审查重点**：证据文件的数字与结论均来自当次命令输出或数据库查询结果；测试造数、端口差异（8081）、越权请求的 302→403.jsp 行为均已如实标注，未将「重定向到 403 页」写成 HTTP 403 状态码。
 
 ---
 

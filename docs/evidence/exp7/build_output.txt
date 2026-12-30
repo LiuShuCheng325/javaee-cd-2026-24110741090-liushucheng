@@ -1,0 +1,54 @@
+### 采集时间: 2026-12-30 10:59:10
+### 环境: java version "24" 2025-03-18
+### 环境: Apache Maven 3.9.14 (996c630dbc656c76214ce58821dcc58be960875b)
+### 命令: mvn -o -DskipTests clean package
+
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< com.example:lab-equipment >----------------------
+[INFO] Building 实验室设备借用管理系统 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ lab-equipment ---
+[INFO] Deleting C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\repo\target
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ lab-equipment ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ lab-equipment ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 60 source files with javac [debug target 24] to target\classes
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ lab-equipment ---
+[INFO] skip non existing resourceDirectory C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\repo\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ lab-equipment ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ lab-equipment ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- war:3.4.0:war (default-war) @ lab-equipment ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [lab-equipment] in [C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\repo\target\lab_equipment]
+[INFO] Processing war project
+[INFO] Copying webapp resources [C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\repo\src\main\webapp]
+[INFO] Building war: C:\Users\ASUS\WorkBuddy\2026-12-28-15-17-38\repo\target\lab_equipment.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.130 s
+[INFO] Finished at: 2026-12-30T10:59:25+08:00
+[INFO] ------------------------------------------------------------------------
+
+### 构建产物
+-rw-r--r-- 1 ASUS 197121 19416682 Dec 30 10:59 target/lab_equipment.war
+
+### WAR 关键条目校验 (jar tf target/lab_equipment.war | grep -E ...)
+WEB-INF/classes/com/lab/listener/OverdueScanListener.class
+WEB-INF/classes/com/lab/servlet/user/LoginServlet.class
+WEB-INF/lib/druid-1.2.16.jar
+WEB-INF/lib/mysql-connector-j-8.0.33.jar
+WEB-INF/web.xml
+borrow/overdue.jsp

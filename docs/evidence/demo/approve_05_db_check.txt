@@ -1,0 +1,29 @@
+# 管理员审批流程 · 数据库核对（docs/部署验证材料.md 6.1 镜号 5）
+# 采集时间: 2026-12-30 11:01:05      环境: Tomcat 11.0.20 / MySQL 8.0.46 / 演示库由 sql/lab_equipment.sql 初始化
+# 演示申请: 学生 student -> 设备「数字万用表」(id=9) 数量 1，用途「课程演示」；申请记录 ID = 12
+# 页面提示（审批通过后）: 审批通过，库存已扣减
+
+## 审批后核对 SQL 与结果
+== use lab_equipment
+updated=0
+== SELECT id, user_id, equipment_id, quantity, status, approver, audit_remark FROM borrow_record WHERE id = 12
+id	user_id	equipment_id	quantity	status	approver	audit_remark
+12	2	9	1	1	系统管理员	同意借用
+== SELECT id, eq_name, stock, available, status FROM equipment WHERE id = 9
+id	eq_name	stock	available	status
+9	数字万用表	15	14	0
+== SELECT id, user_id, borrow_id, type, title, is_read FROM notice WHERE borrow_id = 12 ORDER BY id DESC
+id	user_id	borrow_id	type	title	is_read
+4	2	12	3	借用申请已通过	0
+3	2	12	4	借用申请已提交	0
+
+## 归还后核对 SQL 与结果（学生归还，returnCondition=0 完好）
+# 页面提示: 归还成功，感谢配合
+== use lab_equipment
+updated=0
+== SELECT id, status, return_time, return_condition FROM borrow_record WHERE id = 12
+id	status	return_time	return_condition
+12	3	2026-12-30 11:01:08	0
+== SELECT id, eq_name, stock, available, status FROM equipment WHERE id = 9
+id	eq_name	stock	available	status
+9	数字万用表	15	15	0
